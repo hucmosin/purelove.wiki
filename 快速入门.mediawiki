@@ -1,0 +1,22 @@
+快速入门
+
+简介
+
+该文档能够帮助您快速的理解 PureLove 中 POC 的格式以及Purelove的框架结构，怎么编写一个简单完整的 POC ，怎么高效的执行利用程序。
+环境配置
+
+在开发 POC 之前, 首先应该把环境搭建起来。PureLove采用Python2.7编写，涉及到的第三方库已集成在软件中;PureLove网页端采用Flask架构，需要有Flask环境。
+
+    POC 由 python 编写, 所以 python 必须要有, python下载地址
+    https://www.python.org/downloads/
+
+    如果POC编写者想使用漏洞扫描器,就需要安装Flask
+
+    pip install flask 
+
+编写POC
+
+在开始的地方，PLScan外定义一个docs,此为模块使用说明信息，可以是漏洞具体实现和描述，也可以是参数描述，具体可以根据模块进行说明性填写，可以为空。
+
+
+#模块使用说明
