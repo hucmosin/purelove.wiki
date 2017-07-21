@@ -1,4 +1,4 @@
-快速入门
+<b>快速入门</b>
 
 简介
 
@@ -6,17 +6,284 @@
 环境配置
 
 在开发 POC 之前, 首先应该把环境搭建起来。PureLove采用Python2.7编写，涉及到的第三方库已集成在软件中;PureLove网页端采用Flask架构，需要有Flask环境。
-
-    POC 由 python 编写, 所以 python 必须要有, python下载地址
+    POC 由 python 编写, 所以 python 必须要有, python下载地址  
     https://www.python.org/downloads/
-
     如果POC编写者想使用漏洞扫描器,就需要安装Flask
-
     pip install flask 
 
-编写POC
+
+<b>编写POC</b>
 
 在开始的地方，PLScan外定义一个docs,此为模块使用说明信息，可以是漏洞具体实现和描述，也可以是参数描述，具体可以根据模块进行说明性填写，可以为空。
 
 
-#模块使用说明
+#模块使用说明,docs里的内容可以随便自定义，不过要体现出模块的利用方法和原理
+<pre>
+docs = '''
+
+MS17-010 exploit for Windows 7+
+ 
+Note:
+- The exploit should never crash a target (chance should be nearly 0%)
+- The exploit use the bug same as eternalromance and eternalsynergy, so named pipe is needed
+ 
+Tested on:
+- Windows 2016 x64
+- Windows 2012 R2 x64
+- Windows 8.1 x64
+- Windows 2008 R2 SP1 x64
+- Windows 7 SP1 x64
+- Windows 8.1 x86
+- Windows 7 SP1 x86
+'''
+</pre>
+
+<h3>导入库</h3>
+<pre>
+#! /usr/bin/env python
+#-*- coding: utf-8 -*-
+import reimport hashlib
+from modules.exploit import BGExploit
+</pre>
+
+<p>代码解释:</p>
+<pre>
+导入python库和模块调用必须类 ，其中from modules.exploit import BGExploit为必须项
+</pre>
+
+<h3>定义PLScan类</h3>
+<pre>
+class PLScan(BGExploit):
+    ... ...
+</pre>
+
+<p>代码解释:</p>
+<pre>
+定义PLScan类, 并且继承于BGExploit
+</pre>
+
+<h3>填写漏洞信息</h3>
+<pre>
+
+def __init__(self):
+        super(self.__class__, self).__init__()
+        self.info = {
+            "name": "java RMI反序列化漏洞",  # 该POC的名称
+            "poc_version": "1.0",  # 应用的版本号
+            "desc": """
+               Java RMI服务是远程方法调用（Remote Method Invocation）。
+            它是一种机制，能够让在某个java虚拟机上的对象调用另一个Java虚拟机的对象的方法。
+            在Java Web中，很多地方都会用到RMI来相互调用。比如很多大型组织都会在后台部署一些Java应用，
+           用于对外网站发布更新的静态页面，而这种发布命令的下达使用的就是这种RMI形式。值得注意的是，
+           RMI传输过程必然会使用序列化和反序列化，如果RMI服务端端口对外开发，并且服务端使用了像Apache
+           Commons Collections这种库，那么会导致远程命令执行。
+            """,  # 该POC的描述
+            "license": “PureLove”,  # POC的版权信息,可以自定义
+            "author": ["mosin"],  # 编写POC者
+            "ref": [
+                {self.ref.url: "http://www.freebuf.com/vuls/126499.html"},  # 引用的url
+                {self.ref.bugfrom: "http://www.freebuf.com/vuls/126499.html"},  # 漏洞出处
+            ],
+            "type": self.type.rce,  # 漏洞类型
+            "severity": self.severity.high,  # 漏洞等级
+            "privileged": False,  # 是否需要登录
+            "disclosure_date": "2017-2-17",  # 漏洞公开时间
+            "create_date": "2017-06-17",  # POC 创建时间
+        }
+</pre>
+
+
+<h3>注册POC所需选项</h3>
+<pre>
+self.register_option({
+        "target": {
+            "default": "",
+            "required": “”,
+            "convert": self.convert.url_field,
+            "desc": "target url"
+        }
+    })
+
+</pre>
+
+
+<p>代码解释:</p>
+<pre>
+调用 regsiter_option 方法注册所需参数
+我们所需的参数是 target
+设置参数 target的默认值为 ""
+设置参数 target 是否是必要参数
+设置参数 target 的可选值, “”为无可选值
+设置参数 target 的类型, BGScan会判断以及自动将参数url转成POC中的url类型
+  例如: www.example.com 转换成 http://www.example.com
+ 设置参数target的描述, 这会在帮助中显示
+</pre>
+
+
+<p>需要注意的是，下面几个参数是必须要有的，在此基础上，可以增加额外的参数，可以根据自己需要进行添加</p>
+<p>也就是说,register_option 必须注册</p>
+
+<pre>
+  self.register_option({
+            "target": {
+                "default": "58.18.34.202",
+                "convert": self.convert.str_field,
+                "desc": "目标",
+                "Required":"no"
+            },
+            "port": {
+                "default": 18889,
+                "convert": self.convert.int_field,
+                "desc": "端口",
+                "Required":"no"
+            },
+            "debug": {
+                "default": "",
+                "convert": self.convert.str_field,
+                "desc": "用于调试，排查poc中的问题",
+                "Required":""
+            },
+            "mode": {
+                "default": "payload",
+                "convert": self.convert.str_field,
+                "desc": "执行exploit,或者执行payload",
+                "Required":""
+            }
+        })
+        }
+    })
+
+</pre>
+<p>参数 required 设置为 yes,或者no,也可以为空;在实际框架调用过程中，yes为参数已设置，no为参数未设置，空为参数不可设置。</p>
+
+
+<h3>注册POC所返回的结果</h3>
+
+<p>然后继续在 __init__ 方法下继续调用 register_result 方法, 该方法用于注册 POC 所返回的结果。</p>
+<pre>
+ self.register_result({
+        "status": False,      #payload，检测标志位
+        "exp_status":False,   #exploit，攻击标志位
+        "data": {
+            "user_info": {
+                "username": "",
+                "password": ""
+            }
+        },
+        "description": "",
+        "error": ""
+    })
+</pre>
+
+<p>代码解释:</p>
+<pre>
+
+调用 register_result 方法注册POC返回结果
+POC 的检测成功失败状态, 必须
+POC 的攻击成功失败状态，必须
+POC 返回数据的存放处，必须名为 data, 而且data中的键都在 数据返回表中已定义
+POC 的exploit模式将返回管理员用户名密码, 所以data下填写user_info
+POC 将返回 user_info 的 username
+POC 将返回 user_info 的 password
+POC 返回可读性信息, 直接显示在漏洞报表中
+POC 执行失败或者异常的原因，将在利用失败时输出
+
+</pre>
+
+
+<h3>定义payload方法</h3>
+<p>经过上面一些步骤, 我们已经填写好了 POC 的相关信息, 定义了输入和输出, 下面我们就来到了 POC 中一个极为重要的执行体 payload方法。 payload 仅做验证目标网站是否存在漏洞, 不应存在恶意攻击行为。</p>
+
+<pre>
+def payload(self):
+    self.print_debug("payload start")
+
+</pre>
+
+<p>代码解释:</p>
+<pre>
+定义 payload 方法
+调用 print_debug 方法输出调试信息, 在选择调试模式下, 会将此消息输出
+</pre>
+
+<h3>定义exploit方法</h3>
+<p>经过上一步, 完成了 payload方法的实现, 下面继续实现 exploit 方法。 exploit 方法带着攻击意图, 为了获取管理员信息, 直接获取服务器权限等, 能够方便的让安全服务人员使用</p>
+<pre>
+def exploit(self):
+    self.print_debug("exploit start")
+</pre>
+
+
+<p>代码解释:</p>
+<pre>
+
+如果 exploit 和 payload 一样, 那么可以简单的这样做。
+def payload(self):
+    pass
+def exploit(self):
+    self.payload()
+</pre>
+
+<h3>main入口</h3>
+<pre>
+导入 main 函数
+执行 main 函数, 以PLScan的一个实例为参数
+
+if __name__ == '__main__':
+    from purelove.modules.main import main
+    main(PLScan())
+
+</pre>
+
+<h2>执行POC,此为单框架执行效果</h2>
+<h3>帮助信息</h3>
+<p>我们先看一下POC的帮助信息。</p>
+<pre>
+$ python java-rmi.py -h
+Usage: python E:\GitHub\Purelove\java-rmi.py --target www.example.com[-m[--mode]
+[payload,exploit]] [-d [--debug]]
+ example:python poc_001.py  --target[-t] www.example.com --mode[-m] payload
+ example:python poc_001.py  --target[-t] www.example.com --debug[-d] --mode[-m]
+payload
+
+Options:
+  -h, --help            show this help message and exit
+  -t TARGET, --target=TARGET
+  -m MODE, --mode=MODE  Exploit vuln or attack it, "exploit" for verify and
+                        "payload" for attack
+  -d, --debug           Print debug info
+
+</pre>
+
+<p>
+上面我们可以看到 -h 帮助参数, --debug 调试参数, --mode 执行模式, --target 目标主机 。 其中-h --debug --mode 都是系统附加, --target 是我们 POC 自己定义, 并且从上面信息可以看到 target 参数类型是 url_field。
+当然，根据您的需要，不一定非要url格式的，也可以直接IP，convert转为str_filed就行了，具体还得根据poc定义来。
+</p>
+
+<pre>
+$ python java-rmi.py --target 58.18.34.202 --mode payload 
+[POC 编写者]
+	['mosin']
+[风险]
+	目标 58.18.34.202 存在 java RMI反序列化漏洞
+	目标: 58.18.34.202
+	端口: 18889
+
+[详细说明]
+	Java RMI服务是远程方法调用（Remote Method Invocation）。
+    它是一种机制，能够让在某个java虚拟机上的对象调用另一个Java虚拟机的对象的方法。在Java Web中，
+很多地方都会用到RMI来相互调用。比如很多大型组织都会在后台部署一些Java应用，用于对外网站发布更新的静态页面，
+而这种发布命令的下达使用的就是这种RMI形式。值得注意的是，RMI传输过程必然会使用序列化和反序列化，如果RMI服务端端口对外开发，
+并且服务端使用了像Apache Commons Collections这种库，那么会导致远程命令执行。
+[程序返回]
+	
+[危害等级]
+	高
+[漏洞类别]
+	远程命令/代码执行
+[相关引用]
+	* 漏洞出处: http://www.freebuf.com/vuls/126499.html
+	* 漏洞引用: http://www.freebuf.com/vuls/126499.html
+</pre>
+
+<h3>检测模式执行成功!!! 我们检测出了网站存在java-rmi漏洞。</h3>
