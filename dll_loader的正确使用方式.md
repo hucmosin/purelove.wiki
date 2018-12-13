@@ -1,6 +1,6 @@
 在使用Purelove框架生成的dll_loader加载器中，可以自己编写dll文件来加载，dll的编写格式如下。
 定义一个库文件,名字随意
-testdll.h
+test.h
 
 ```
 #include <winsock2.h>
